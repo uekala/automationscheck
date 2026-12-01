@@ -2,20 +2,15 @@
 
 Alle nennenswerten Änderungen an Automationscheck. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
-## Unveröffentlicht
+## 0.1.1 – 2026-12-01
+
+### Neu
+
+- Eigenes Symbol (hell und dunkel) unter `custom_components/automationscheck/brand/`. Home Assistant (ab 2026.3) zeigt es bei der installierten Integration statt des Platzhalters. Die HACS-Prüfung in der CI läuft damit ohne Ausnahme für Marken-Bilder – eine Voraussetzung für die Aufnahme in den Katalog.
 
 ### Geändert
 
 - README: Installation über den Marketplace beschrieben, der ab Home Assistant 2026.11 HACS ersetzt.
-
-### Tests
-
-- Die Tests laufen in der CI zusätzlich mit Python 3.14 gegen das aktuelle Home Assistant, bisher nur gegen Home Assistant 2026.2.
-
-## 0.1.1 – 2026-11-24
-
-### Geändert
-
 - Reparaturen: Jede Meldung endet mit „Öffnen:“ und Links direkt in den Editor der beteiligten Automationen und Skripte (nur für Automationen mit `id`, die der Editor öffnen kann).
 - Gegenspieler ohne einschränkende Bedingung zeigen „Situation: immer – keine weitere Bedingung“ statt „Situation: –“.
 - Bei Gegenspielern nennt der gemeinsame Auslöser jetzt auch die Art eines zweckgebundenen Auslösers, z. B. `light.flur` (light.turned_on).
@@ -32,6 +27,7 @@ Alle nennenswerten Änderungen an Automationscheck. Versionen folgen [Semantic V
 
 ### Tests
 
+- Die Tests laufen in der CI zusätzlich mit Python 3.14 gegen das aktuelle Home Assistant, bisher nur gegen Home Assistant 2026.2.
 - Tests für die Kommandozeile (`engine/cli.py`): Laden von Exporten als Liste oder Objekt, Namensauflösung, Optionen, alle Befundarten im Bericht, „Viele Köche“, der dokumentierte Aufruf `python -m engine.cli` und Fehlerfälle.
 - Tests für die Diagnosedaten über die echte Diagnose-Schnittstelle von Home Assistant, auch vor der ersten Prüfung.
 - Frühwarntest, ob Home Assistant die Automationskonfiguration noch als `raw_config` bereitstellt, und Test, dass nicht lesbare Automationen als „übersprungen“ gemeldet werden statt die Prüfung abzubrechen.
