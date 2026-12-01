@@ -19,6 +19,7 @@ Alle nennenswerten Änderungen an Automationscheck. Versionen folgen [Semantic V
 - Reparaturen: Jede Meldung endet mit „Öffnen:“ und Links direkt in den Editor der beteiligten Automationen und Skripte (nur für Automationen mit `id`, die der Editor öffnen kann).
 - Gegenspieler ohne einschränkende Bedingung zeigen „Situation: immer – keine weitere Bedingung“ statt „Situation: –“.
 - Bei Gegenspielern nennt der gemeinsame Auslöser jetzt auch die Art eines zweckgebundenen Auslösers, z. B. `light.flur` (light.turned_on).
+- Zweckgebundene Bedingungen, die den Zustand prüfen (z. B. `switch.is_on`/`switch.is_off`, `lock.is_locked`, `alarm_control_panel.is_armed_away`, `select.is_option_selected`), zählen jetzt wie `condition: state`. Zwei Automationen, die sich über solche Bedingungen ausschließen, gelten nicht mehr als Gegenspieler, auch nicht im Sonst-Zweig eines `if`.
 
 ### Behoben
 

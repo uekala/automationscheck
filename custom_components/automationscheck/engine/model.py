@@ -388,9 +388,80 @@ def effects(service: str, entity: str, data: dict) -> list[tuple[str, str]]:
     return []
 
 
+# --------------------------------------------------------------------------
+# Bedingungen
+# --------------------------------------------------------------------------
+
+_ALARM_ARMED = ("armed_away", "armed_custom_bypass", "armed_home", "armed_night", "armed_vacation")
+
+# Zweckgebundene Bedingungen, die nur den Zustand prüfen: Domänen der Ziele und
+# erlaubte Zustände – oder die Option, in der die Zustände stehen.
+_STATE_CONDITIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...] | str]] = {
+    **{
+        f"{kind}.{name}": (domains, (state,))
+        for kind, domains in (
+            ("light", ("light",)),
+            ("switch", ("switch", "input_boolean")),
+            ("fan", ("fan",)),
+            ("remote", ("remote",)),
+            ("siren", ("siren",)),
+            ("humidifier", ("humidifier",)),
+        )
+        for name, state in (("is_on", "on"), ("is_off", "off"))
+    },
+    **{
+        f"lock.is_{state}": (("lock",), (state,))
+        for state in ("locked", "unlocked", "open", "jammed")
+    },
+    **{
+        f"alarm_control_panel.is_{state}": (("alarm_control_panel",), (state,))
+        for state in (*_ALARM_ARMED, "disarmed", "triggered")
+    },
+    "alarm_control_panel.is_armed": (("alarm_control_panel",), _ALARM_ARMED),
+    "select.is_option_selected": (("select", "input_select"), "option"),
+}
+
+
+def as_state_condition(cond: dict) -> dict:
+    """Zweckgebundene Zustandsbedingung (z. B. `light.is_on`) als `condition: state`.
+
+    Übersetzt nur, wenn jede genannte Entität zutreffen muss (eine Entität oder
+    `behavior: all`) und keine Dauer verlangt ist. Alles andere bleibt unverändert
+    und schränkt damit wie bisher nichts ein.
+    """
+    kind = cond.get("condition")
+    spec = _STATE_CONDITIONS.get(kind) if isinstance(kind, str) else None
+    if spec is None:
+        return cond
+    domains, states = spec
+    options = cond.get("options") if isinstance(cond.get("options"), dict) else {}
+    if isinstance(states, str):
+        values = as_list(options.get(states))
+        if any(not isinstance(v, str) or is_template(v) for v in values):
+            return cond
+        states = tuple(values)
+    target = cond.get("target") if isinstance(cond.get("target"), dict) else {}
+    named = [v for v in as_list(target.get("entity_id")) if isinstance(v, str)]
+    open_target = any(is_template(v) for v in named) or any(
+        target.get(key) for key in ("area_id", "device_id", "floor_id", "label_id")
+    )
+    entities = [
+        part.strip()
+        for value in named
+        if not is_template(value)
+        for part in value.split(",")
+        if part.strip().split(".", 1)[0] in domains
+    ]
+    if not states or not entities or _duration_key(options.get("for")) is not None:
+        return cond
+    if (len(entities) > 1 or open_target) and options.get("behavior", "any") != "all":
+        return cond  # irgendeine von mehreren genügt: lässt sich nicht je Entität festlegen
+    return {"condition": "state", "entity_id": entities, "state": list(states)}
+
+
 def _negate(conds: list[dict]) -> dict | None:
     """Verneinung einer Bedingungsliste – nur wenn sie aus genau einer Zustandsbedingung besteht."""
-    plain = [c for c in conds if c.get("condition") != "trigger"]
+    plain = [as_state_condition(c) for c in conds if c.get("condition") != "trigger"]
     if len(plain) == 1 and len(conds) == 1 and plain[0].get("condition") == "state":
         return {"condition": "not", "conditions": [plain[0]]}
     return None

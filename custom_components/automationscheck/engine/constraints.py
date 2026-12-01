@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from .model import Trigger, as_list, is_template
+from .model import Trigger, as_list, as_state_condition, is_template
 
 BINARY_DOMAINS = {
     "input_boolean",
@@ -86,6 +86,7 @@ def from_conditions(conditions: list[dict]) -> Constraints:
     for cond in conditions:
         if not isinstance(cond, dict):
             continue
+        cond = as_state_condition(cond)  # z. B. light.is_on wie condition: state
         kind = cond.get("condition")
         if kind == "state" and not cond.get("attribute"):
             states = _states(cond.get("state"))
@@ -100,6 +101,8 @@ def from_conditions(conditions: list[dict]) -> Constraints:
         elif kind == "not":
             # HA: "not" ist wahr, wenn KEINE der inneren Bedingungen zutrifft
             for inner in as_list(cond.get("conditions")):
+                if isinstance(inner, dict):
+                    inner = as_state_condition(inner)
                 if not isinstance(inner, dict) or inner.get("condition") != "state":
                     continue
                 if inner.get("attribute"):

@@ -370,6 +370,100 @@ def test_selecting_options_must_overlap_to_race(trigger, entity, option, first, 
     assert kinds(analyse(units(a, d))) == [(WARNING, CONFLICT)]
 
 
+def _is(condition, entity, **options):
+    """Zweckgebundene Bedingung, z. B. switch.is_on, mit Ziel und Optionen."""
+    config = {"condition": condition, "target": {"entity_id": entity}}
+    if options:
+        config["options"] = options
+    return config
+
+
+def _guarded(condition, action):
+    return {
+        "triggers": [{"trigger": "state", "entity_id": "binary_sensor.p", "to": "on"}],
+        "conditions": [condition],
+        "actions": [{"action": action, "target": {"entity_id": "cover.wz"}}],
+    }
+
+
+def test_opposite_purpose_conditions_exclude_each_other():
+    guests = _guarded(_is("switch.is_on", "input_boolean.gaeste"), "cover.close_cover")
+    alone = _guarded(
+        _is("switch.is_off", "input_boolean.gaeste", behavior="any", **{"for": "00:00:00"}),
+        "cover.open_cover",
+    )
+    assert analyse(units(guests, alone)) == []
+    away = _is("select.is_option_selected", "input_select.haus_modus", option=["Abwesend"])
+    home = _is("select.is_option_selected", "input_select.haus_modus", option="Zuhause")
+    assert (
+        analyse(units(_guarded(away, "cover.close_cover"), _guarded(home, "cover.open_cover")))
+        == []
+    )
+
+
+def test_purpose_condition_is_negated_in_else_branch():
+    branches = {
+        "triggers": [{"trigger": "state", "entity_id": "binary_sensor.p", "to": "on"}],
+        "actions": [
+            {
+                "if": [_is("lock.is_locked", "lock.haustuer")],
+                "then": [{"action": "light.turn_off", "target": {"entity_id": "light.flur"}}],
+                "else": [{"action": "light.turn_on", "target": {"entity_id": "light.flur"}}],
+            }
+        ],
+    }
+    locked = {
+        "triggers": [{"trigger": "state", "entity_id": "binary_sensor.p", "to": "on"}],
+        "conditions": [_is("lock.is_locked", "lock.haustuer")],
+        "actions": [{"action": "light.turn_off", "target": {"entity_id": "light.flur"}}],
+    }
+    assert analyse(units(branches, locked)) == []
+
+
+def test_purpose_conditions_that_may_overlap_still_race():
+    close = _guarded(_is("switch.is_on", "input_boolean.gaeste"), "cover.close_cover")
+    # Optionen mit gemeinsamem Wert
+    modes = [
+        _is("select.is_option_selected", "input_select.haus_modus", option=options)
+        for options in (["Abwesend", "Kino"], ["Kino"])
+    ]
+    pair = units(_guarded(modes[0], "cover.close_cover"), _guarded(modes[1], "cover.open_cover"))
+    assert kinds(analyse(pair, MODES)) == [(WARNING, CONFLICT)]
+    # Irgendeine von mehreren Entitäten genügt
+    either = _is("switch.is_off", ["input_boolean.gaeste", "input_boolean.kinder"])
+    assert kinds(analyse(units(close, _guarded(either, "cover.open_cover")))) == [
+        (WARNING, CONFLICT)
+    ]
+    # Ziel über einen Bereich: weitere Entitäten können zutreffen
+    area = {
+        "condition": "switch.is_off",
+        "target": {"entity_id": "input_boolean.gaeste", "area_id": "wohnzimmer"},
+    }
+    assert kinds(analyse(units(close, _guarded(area, "cover.open_cover")))) == [(WARNING, CONFLICT)]
+    # Andere Domäne als die Bedingung: zählt in Home Assistant nicht
+    assert kinds(
+        analyse(
+            units(close, _guarded(_is("light.is_off", "input_boolean.gaeste"), "cover.open_cover"))
+        )
+    ) == [(WARNING, CONFLICT)]
+
+
+def test_purpose_condition_with_duration_is_not_negated():
+    # Ist die Lampe erst seit kurzem an, läuft der Sonst-Zweig – zugleich mit `on`
+    branches = {
+        "triggers": [{"trigger": "state", "entity_id": "binary_sensor.p", "to": "on"}],
+        "actions": [
+            {
+                "if": [_is("light.is_on", "light.flur", **{"for": {"minutes": 10}})],
+                "then": [{"action": "cover.close_cover", "target": {"entity_id": "cover.wz"}}],
+                "else": [{"action": "cover.open_cover", "target": {"entity_id": "cover.wz"}}],
+            }
+        ],
+    }
+    on = _guarded(_is("light.is_on", "light.flur"), "cover.close_cover")
+    assert kinds(analyse(units(branches, on))) == [(WARNING, CONFLICT)]
+
+
 def test_unknown_trigger_id_is_an_error():
     config = {
         "triggers": [{"trigger": "state", "entity_id": "binary_sensor.p", "to": "on", "id": "an"}],

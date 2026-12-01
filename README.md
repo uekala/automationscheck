@@ -24,7 +24,7 @@ Automationscheck liest deine Automationen und Skripte, baut daraus ein Netz aus 
 
 Automationscheck rechnet mit Zuständen statt nur Namen zu vergleichen:
 
-- **Bedingungen zählen.** Eine Aktion, die nur bei `haus_modus = Abwesend` läuft, kollidiert nicht mit einer, die nur bei `Zuhause` läuft.
+- **Bedingungen zählen.** Eine Aktion, die nur bei `haus_modus = Abwesend` läuft, kollidiert nicht mit einer, die nur bei `Zuhause` läuft. Das gilt auch für zweckgebundene Bedingungen wie `switch.is_on`, `lock.is_locked` oder `select.is_option_selected`.
 - **Auslöser verraten den Zustand.** Ein Auslöser `to: Zuhause` bedeutet: der Modus *ist* jetzt Zuhause. `from: Kino` bedeutet: er ist jetzt *nicht mehr* Kino.
 - **Optionen von Auswahlfeldern werden gelesen.** Ein Sync zwischen Alarmanlage und Hausmodus, der sich nur scheinbar im Kreis dreht, wird als abgesichert erkannt, wenn kein Wert beide Seiten gleichzeitig auslösen kann.
 - **Zeit zählt.** Aktionen nach `delay`/`wait` und Auslöser mit unterschiedlichem `for:` gelten nicht als gleichzeitig.
@@ -75,6 +75,7 @@ Updates erscheinen danach unter Einstellungen → **Updates**.
 - Ziele, die erst zur Laufzeit per Template entstehen (`entity_id: "{{ … }}"`), lassen sich nicht vorhersagen. Ausnahme: `{{ trigger.entity_id }}` wird aufgelöst.
 - Ziele über Bereiche, Geräte oder Labels werden noch nicht aufgelöst.
 - Template-Bedingungen gelten als „unbekannt“ und schränken daher nichts ein.
+- Zweckgebundene Bedingungen schränken nur ein, wenn sie den Zustand prüfen (an/aus, Schloss, Alarmanlage, Auswahl) und jede genannte Entität zutreffen muss. Bedingungen mit Dauer, mit „irgendeine von mehreren“ oder mit Zielen über Bereiche, Geräte oder Labels gelten als „unbekannt“.
 - Verschiedene zweckgebundene Auslöser auf derselben Entität (z. B. `light.turned_on` und `light.brightness_changed`) gelten als nicht gleichzeitig. Gegenspieler zwischen ihnen werden daher nicht gemeldet.
 - Szenen werden noch nicht berücksichtigt.
 
