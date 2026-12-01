@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from custom_components.automationscheck.engine import (
     CONFLICT,
     ERROR,
@@ -15,6 +17,7 @@ from custom_components.automationscheck.engine import (
     build_unit,
     inline_scripts,
 )
+from custom_components.automationscheck.engine.model import as_list
 
 MODES = {"input_select.haus_modus": frozenset({"Zuhause", "Abwesend", "Kino", "Urlaub"})}
 
@@ -298,6 +301,73 @@ def test_purpose_trigger_with_zero_duration_still_races():
     zero = _purpose("light.turned_on", "fan.turn_on", **{"for": {"hours": 0, "seconds": 0}})
     plain = _purpose("light.turned_on", "fan.turn_off")
     assert kinds(analyse(units(zero, plain))) == [(WARNING, CONFLICT)]
+
+
+def _pressed(action, **options):
+    """Tastendruck auf eine Event-Entität (ab Home Assistant 2026.12 mit press_count)."""
+    config = {"trigger": "button.pressed", "target": {"entity_id": "event.taster_flur"}}
+    if options:
+        config["options"] = options
+    return {
+        "triggers": [config],
+        "actions": [{"action": action, "target": {"entity_id": "light.flur"}}],
+    }
+
+
+def test_single_and_double_press_are_not_simultaneous():
+    single = _pressed("light.turn_on")
+    double = _pressed("light.turn_off", press_count="2")
+    assert analyse(units(single, double)) == []
+    explicit = _pressed("light.turn_on", press_count=1)
+    assert analyse(units(explicit, _pressed("light.turn_off", press_count=3))) == []
+
+
+def test_same_press_count_still_races():
+    findings = analyse(
+        units(_pressed("light.turn_on", press_count="2"), _pressed("light.turn_off", press_count=2))
+    )
+    assert kinds(findings) == [(WARNING, CONFLICT)]
+    # Ohne Angabe gilt wie in Home Assistant ein einfacher Druck
+    assert kinds(
+        analyse(units(_pressed("light.turn_on"), _pressed("light.turn_off", press_count="1")))
+    ) == [(WARNING, CONFLICT)]
+
+
+def _selecting(trigger, entity, action, **options):
+    config = {"trigger": trigger, "target": {"entity_id": entity}}
+    if options:
+        config["options"] = options
+    return {
+        "triggers": [config],
+        "actions": [{"action": action, "target": {"entity_id": "light.flur"}}],
+    }
+
+
+@pytest.mark.parametrize(
+    ("trigger", "entity", "option", "first", "second"),
+    [
+        ("event.received", "event.taster_flur", "event_type", ["single_press"], ["double_press"]),
+        ("climate.hvac_mode_changed", "climate.bad", "hvac_mode", "heat", "cool"),
+        ("humidifier.mode_changed", "humidifier.keller", "mode", "eco", "boost"),
+        (
+            "water_heater.operation_mode_changed",
+            "water_heater.boiler",
+            "operation_mode",
+            "eco",
+            "electric",
+        ),
+    ],
+)
+def test_selecting_options_must_overlap_to_race(trigger, entity, option, first, second):
+    a = _selecting(trigger, entity, "light.turn_on", **{option: first})
+    b = _selecting(trigger, entity, "light.turn_off", **{option: second})
+    assert analyse(units(a, b)) == []
+    both = [*as_list(first), *as_list(second)]
+    c = _selecting(trigger, entity, "light.turn_off", **{option: both})
+    assert kinds(analyse(units(a, c))) == [(WARNING, CONFLICT)]
+    # Fehlt die Option, bleibt der Auslöser offen und der Konflikt wird gemeldet
+    d = _selecting(trigger, entity, "light.turn_off")
+    assert kinds(analyse(units(a, d))) == [(WARNING, CONFLICT)]
 
 
 def test_unknown_trigger_id_is_an_error():

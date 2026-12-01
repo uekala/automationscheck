@@ -28,6 +28,7 @@ Automationscheck rechnet mit Zuständen statt nur Namen zu vergleichen:
 - **Auslöser verraten den Zustand.** Ein Auslöser `to: Zuhause` bedeutet: der Modus *ist* jetzt Zuhause. `from: Kino` bedeutet: er ist jetzt *nicht mehr* Kino.
 - **Optionen von Auswahlfeldern werden gelesen.** Ein Sync zwischen Alarmanlage und Hausmodus, der sich nur scheinbar im Kreis dreht, wird als abgesichert erkannt, wenn kein Wert beide Seiten gleichzeitig auslösen kann.
 - **Zeit zählt.** Aktionen nach `delay`/`wait` und Auslöser mit unterschiedlichem `for:` gelten nicht als gleichzeitig.
+- **Tastendrücke werden unterschieden.** Ein einfacher und ein doppelter Druck auf dieselbe Taste (`button.pressed` mit `press_count`) gelten nicht als gleichzeitig, ebenso verschiedene `event_type` bei `event.received` und verschiedene Betriebsarten bei zweckgebundenen Auslösern wie `climate.hvac_mode_changed`.
 - **Skripte werden mitgedacht.** Was ein aufgerufenes Skript schaltet, zählt für die aufrufende Automation.
 - **Blueprints werden aufgelöst** und wie normale Automationen geprüft.
 

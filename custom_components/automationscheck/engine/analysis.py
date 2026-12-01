@@ -355,6 +355,8 @@ def _triggers_overlap(a: Trigger, b: Trigger) -> bool:
         return False  # unterschiedliche Verzögerung: feuern nicht gleichzeitig
     if a.key and b.key and a.key != b.key:
         return False  # verschiedene zweckgebundene Auslöser, z. B. light.turned_on/_off
+    if a.selects and b.selects and not set(a.selects) & set(b.selects):
+        return False  # z. B. einfacher und doppelter Tastendruck
     if a.kind == "state" and b.kind == "state" and a.to and b.to:
         return bool(set(a.to) & set(b.to))
     return True

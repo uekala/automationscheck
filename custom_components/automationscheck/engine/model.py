@@ -100,6 +100,19 @@ class Trigger:
     key: str | None = None  # für Zeit/Sonne/Ereignis: Vergleichsschlüssel
     trigger_id: str | None = None
     for_key: str | None = None  # Verzögerung (`for:`), normalisiert
+    selects: tuple[str, ...] = ()  # Werte einer auswählenden Option (z. B. press_count)
+
+
+# Optionen zweckgebundener Auslöser, die festlegen, bei welchem Wert sie feuern,
+# mit Standardwert. Ein Zustandswechsel trägt nur einen dieser Werte: Auslöser
+# mit verschiedenen Werten feuern nie gleichzeitig.
+_SELECTING_OPTIONS: dict[str, tuple[str, str | None]] = {
+    "button.pressed": ("press_count", "1"),
+    "event.received": ("event_type", None),
+    "climate.hvac_mode_changed": ("hvac_mode", None),
+    "humidifier.mode_changed": ("mode", None),
+    "water_heater.operation_mode_changed": ("operation_mode", None),
+}
 
 
 @dataclass
@@ -186,6 +199,17 @@ def _duration_key(value: Any) -> str | None:
     return f"{seconds:g}" if seconds else None
 
 
+def _selected(kind: str, options: dict) -> tuple[str, ...]:
+    """Werte der auswählenden Option; leer, wenn es keine gibt oder sie offen ist."""
+    name, default = _SELECTING_OPTIONS.get(kind, (None, None))
+    if name is None:
+        return ()
+    values = as_list(options.get(name, default))
+    if not values or any(v is None or is_template(v) for v in values):
+        return ()
+    return tuple(sorted({_fmt_number(v) for v in values}))
+
+
 def parse_triggers(raw_triggers: Any) -> list[Trigger]:
     result: list[Trigger] = []
     for raw in as_list(raw_triggers):
@@ -243,9 +267,17 @@ def parse_triggers(raw_triggers: Any) -> list[Trigger]:
             result.append(Trigger("event", key=str(raw.get("event_type")), trigger_id=trigger_id))
         elif "." in kind and entities:
             # Zweckgebundene Auslöser (z. B. motion.detected) mit Ziel-Entitäten
+            selects = _selected(kind, options)
             for entity in entities:
                 result.append(
-                    Trigger("state", entity, trigger_id=trigger_id, key=kind, for_key=for_key)
+                    Trigger(
+                        "state",
+                        entity,
+                        trigger_id=trigger_id,
+                        key=kind,
+                        for_key=for_key,
+                        selects=selects,
+                    )
                 )
         else:
             key = kind if kind in ("time_pattern", "webhook", "mqtt", "device", "zone") else None
