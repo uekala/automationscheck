@@ -1,4 +1,5 @@
 pytest-homeassistant-custom-component
 # habluetooth 10 hat recover_adapter umbenannt, das Testpaket patcht noch den alten Namen
 # (unter Python 3.14 brechen dadurch alle Tests im Aufbau ab). Aufheben, sobald das Testpaket mitzieht.
-habluetooth<10
+# Nur für 3.14: Unter 3.13 löst pip sonst anders auf und baut ältere Pakete aus dem Quelltext.
+habluetooth<10; python_version >= "3.14"
