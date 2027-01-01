@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an Automationscheck. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 
+## Unveröffentlicht
+
+### Tests
+
+- Neue Tests für das Einlesen der Schreibweisen (`tests/engine/test_model.py`), je Fall „wird gefunden“ und „wird zu Recht nicht gemeldet“: Dienstaktionen für Rollos, Schlösser, Alarmanlagen, Klima, Auswahlfelder, Zahlen, Timer und Ventile, feste Auslöser (Uhrzeit, Sonne mit Versatz, Ereignis, Start von Home Assistant), alle Schreibweisen des Ziels (Liste, unter `data`, altes `service:`, kommagetrennt), die ältere Schreibweise einer ganzen Automation, Aktionen innerhalb von `sequence`, `parallel`, `default` und `if`, die Tastenauslöser `button.held` und `button.hold_ended`, Vorlagen-Auslöser und eine unbekannte zweckgebundene Bedingung.
+- Kommentar in der CI berichtigt: Der Lauf mit Python 3.14 prüft gegen das neueste Home Assistant, das das Testpaket unterstützt. Das kann hinter dem aktuellen Release liegen.
+
 ## 0.1.1 – 2026-12-01
 
 ### Neu

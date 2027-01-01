@@ -27,7 +27,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.13 prüft gegen Home Assistant 2026.2, 3.14 gegen das aktuelle Home Assistant
+        # 3.13 prüft gegen Home Assistant 2026.2, 3.14 gegen das neueste Home Assistant, das das
+        # Testpaket unterstützt (das kann hinter dem aktuellen Release liegen)
         python-version: ["3.13", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
